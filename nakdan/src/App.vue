@@ -4,7 +4,7 @@
       <h1>Dicta Nakdan {{ version }}</h1>
       <nav v-if="!isSimple">
         <router-link to="/">Nakdan Pro</router-link> |
-        <router-link to="/nakdan/simple">Nakdan Simple</router-link>
+        <router-link to="/simple">Nakdan Simple</router-link>
       </nav>
     </header>
     <main>
