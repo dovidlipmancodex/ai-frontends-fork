@@ -1,0 +1,18 @@
+[[redirects]]
+  from = "/api"
+  to = "https://nakdan-u1-0.loadbalancer.dicta.org.il/api"
+  status = 200
+  force = true # COMMENT: ensure that we always redirect
+
+[[redirects]]
+  from = "/devpanel*"
+  to = "https://frontend-dev-mode-panel.netlify.app:splat"
+  status = 200
+  force = true # COMMENT: ensure that we always redirect
+ 
+# COMMENT: This a rule for Single Page Applications
+# COMMENT: Note it does not use "force". And being last gives those above precedence
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
