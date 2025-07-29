@@ -1,0 +1,35 @@
+{
+  "name": "dicta-nakdan",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:host": "vite --host",
+    "dev:https": "vite --https",
+    "dev:inspect": "vite --debug",
+    "dev:open": "BROWSER=open vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "preview:host": "vite preview --host",
+    "preview:https": "vite preview --https",
+    "build:pro": "vite build --mode pro",
+    "build:simple": "vite build --mode simple",
+    "preview:pro": "vite preview --mode pro",
+    "preview:simple": "vite preview --mode simple",
+    "serve": "vite preview --host",
+    "serve:pro": "vite preview --mode pro --host",
+    "serve:simple": "vite preview --mode simple --host"
+  },
+  "dependencies": {
+    "vue": "^3.3.0",
+    "vue-router": "^4.2.0",
+    "vuex": "^4.1.0",
+    "axios": "^1.6.0",
+    "pinia": "^2.1.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^4.3.0",
+    "vite": "^4.4.0"
+  }
+}
