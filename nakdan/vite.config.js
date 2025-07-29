@@ -19,7 +19,7 @@ export default defineConfig(({ command, mode }) => {
   } = env
   
   return {
-    base: isSimple ? '/nakdan/simple/' : '/nakdan/pro/',
+    base: isSimple ? '/simple/' : '/pro/',
     define: {
       __APP_VERSION__: JSON.stringify(process.env.npm_package_version),
       __IS_SIMPLE__: JSON.stringify(isSimple),
