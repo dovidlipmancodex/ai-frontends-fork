@@ -2,7 +2,12 @@
   <div v-if="show" class="word-options-popup" @click.stop>
     <div class="word-options-content">
       <div class="word-options-header">
-        <h3>Word Options</h3>
+        <h3>
+          Word Options
+          <span v-if="manualOverrideActive" class="manual-override-badge" title="ניקוד ידני פעיל">
+            <i class="fas fa-pencil-alt"></i> ניקוד ידני
+          </span>
+        </h3>
         <button @click="handleClose" class="close-button">&times;</button>
       </div>
       <div v-if="token" class="options-list">
@@ -19,6 +24,16 @@
             <div v-if="option[2]" class="option-grammar">{{ option[2] }}</div>
           </div>
         </div>
+      </div>
+      <div v-if="token" class="options-toolbar">
+        <button class="toolbar-btn" @click="handleOpenManual" :disabled="selectedWordIndex === -1" title="ערוך ניקוד ידני">
+          <i class="fas fa-pencil-alt"></i>
+          ניקוד ידני
+        </button>
+        <button class="toolbar-btn" @click="handleClearManual" :disabled="!manualOverrideActive" title="נקה ניקוד ידני">
+          <i class="fas fa-eraser"></i>
+          נקה ניקוד ידני
+        </button>
       </div>
     </div>
   </div>
@@ -49,17 +64,26 @@ export default {
     selectedOptionIndex() {
       if (this.selectedWordIndex === -1) return 0;
       return this.selectedTokens[this.selectedWordIndex] || 0;
+    },
+
+    manualOverrideActive() {
+      const idx = this.selectedWordIndex;
+      if (typeof idx !== 'number' || idx < 0) return false;
+      const overrides = this.$store.state.nakdan.manualOverrides || {};
+      return typeof overrides[idx] === 'string' && overrides[idx].length > 0;
     }
   },
   
   methods: {
     ...mapActions('nakdan', [
       'selectWordOption',
-      'closeWordOptions'
+      'closeWordOptions',
+      'openManualNikud',
+      'clearManualNikudOverride'
     ]),
     
     formatOption(option) {
-      return option.split('|').pop();
+      return option.replace(/\|/g, '');
     },
     
     isSelected(index) {
@@ -77,6 +101,19 @@ export default {
     
     handleClose() {
       this.closeWordOptions();
+    },
+    
+    handleOpenManual() {
+      if (this.selectedWordIndex === -1) return;
+      this.openManualNikud();
+      this.closeWordOptions();
+    },
+    
+    handleClearManual() {
+      if (!this.manualOverrideActive) return;
+      const idx = this.selectedWordIndex;
+      if (typeof idx !== 'number' || idx < 0) return;
+      this.clearManualNikudOverride(idx);
     },
     
     handleClickOutside(event) {
@@ -128,6 +165,21 @@ export default {
   border-bottom: 1px solid #eee;
 }
 
+.word-options-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.manual-override-badge {
+  background: #f1fff7;
+  color: #25694f;
+  border: 1px solid #cdeedd;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.85rem;
+}
+
 .close-button {
   background: none;
   border: none;
@@ -174,5 +226,25 @@ export default {
 .option-grammar {
   font-style: italic;
   opacity: 0.8;
+}
+
+.options-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px 16px 16px;
+  border-top: 1px solid #eee;
+}
+
+.toolbar-btn {
+  padding: 6px 10px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  background: #fff;
+  color: #2b2d42;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 </style>

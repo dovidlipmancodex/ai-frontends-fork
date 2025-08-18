@@ -22,11 +22,13 @@
     "serve:simple": "vite preview --mode simple --host"
   },
   "dependencies": {
+    "axios": "^1.6.0",
+    "long": "^5.3.2",
+    "pinia": "^2.1.7",
+    "uuid": "^11.1.0",
     "vue": "^3.3.0",
     "vue-router": "^4.2.0",
-    "vuex": "^4.1.0",
-    "axios": "^1.6.0",
-    "pinia": "^2.1.7"
+    "vuex": "^4.1.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^4.3.0",

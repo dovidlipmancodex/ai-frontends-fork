@@ -9,6 +9,15 @@ export default {
   // Token getters
   tokens: state => state.tokens,
   selectedTokens: state => state.selectedTokens,
+  selectedMorphOptions: state => state.selectedMorphOptions,
+  morphSummariesForOption: state => (tokenIndex, optionIndex) => {
+    const cache = state.morphologyPanel?.morphSummariesCache || {};
+    return (cache[tokenIndex] && cache[tokenIndex][optionIndex]) ? cache[tokenIndex][optionIndex] : [];
+  },
+
+  // Manual nikud
+  manualNikudIsOpen: state => state.manualNikud?.isOpen || false,
+  manualOverrideForToken: state => (tokenIndex) => state.manualOverrides?.[tokenIndex] ?? null,
   
   // UI getters
   currentWordIndex: state => state.currentWordIndex,
@@ -45,10 +54,21 @@ export default {
     return words[state.currentWordIndex] || null;
   },
   
-  // Get selected word token and its options
+  // Get selected word token with morphology data
   selectedWordToken: (state) => {
-    if (state.selectedWordIndex === -1 || !state.tokens.length) return null;
-    return state.tokens[state.selectedWordIndex] || null;
+    if (state.selectedWordIndex === -1) return null;
+    
+    // First try to get from enhancedTokens (with morphology data)
+    if (state.enhancedTokens && state.enhancedTokens[state.selectedWordIndex]) {
+      return state.enhancedTokens[state.selectedWordIndex];
+    }
+    
+    // Fall back to regular tokens if enhanced tokens not available
+    if (state.tokens && state.tokens[state.selectedWordIndex]) {
+      return state.tokens[state.selectedWordIndex];
+    }
+    
+    return null;
   },
   
   // Get processed text from tokens with selected options
@@ -60,14 +80,19 @@ export default {
       if (token.sep) {
         return token.word;
       }
+      // Prefer manual override if present
+      const manual = state.manualOverrides?.[index];
+      if (typeof manual === 'string' && manual.length) {
+        return manual;
+      }
       
       // Handle words with options
       if (Array.isArray(token.options) && token.options.length > 0) {
         const selectedOptionIndex = state.selectedTokens[index] || 0;
         const selectedOption = token.options[selectedOptionIndex];
         if (selectedOption && selectedOption[0]) {
-          // Remove prefix like "הַ|" if present
-          return selectedOption[0].split('|').pop();
+          // Preserve prefixes by concatenating parts and removing the '|' markers
+          return selectedOption[0].replace(/\|/g, '');
         }
       }
       

@@ -25,6 +25,16 @@
           <i v-else class="fas fa-magic"></i>
           {{ isProcessing ? 'מעבד...' : 'החל ניקוד' }}
         </button>
+
+        <button 
+          @click="openManualNikud"
+          :disabled="selectedWordIndex < 0"
+          class="btn"
+          title="ניקוד ידני למילה שנבחרה"
+        >
+          <i class="fas fa-pencil-alt"></i>
+          ניקוד ידני
+        </button>
       </div>
       
       <div class="text-areas">
@@ -56,9 +66,11 @@
                 class="clickable-word"
                 :class="{ 
                   'has-options': token.hasOptions,
-                  'selected': token.isSelected
+                  'selected': token.isSelected,
+                  'manual-override': $store.state.nakdan.manualOverrides && $store.state.nakdan.manualOverrides[token.index]
                 }"
-                @click.stop="selectWord(token.index)"
+                :title="$store.state.nakdan.manualOverrides && $store.state.nakdan.manualOverrides[token.index] ? 'ניקוד ידני מופעל' : ''"
+                @click.stop="handleWordClick(token.index)"
               >
                 {{ getTokenText(token.index) }}
               </span>
@@ -77,6 +89,12 @@
     <!-- Word Options Popup -->
     <WordOptionsPopup v-if="showWordOptions" />
     
+    <!-- Morphology Panel -->
+    <MorphologyPanel />
+
+    <!-- Manual Nikud Panel -->
+    <ManualNikudPanel />
+    
     <div v-if="isProcessing" class="processing-overlay">
       <div class="spinner"></div>
     </div>
@@ -86,11 +104,15 @@
 <script>
 import { mapState, mapGetters, mapActions } from 'vuex';
 import WordOptionsPopup from '../components/WordOptionsPopup.vue';
+import MorphologyPanel from '../components/MorphologyPanel.vue';
+import ManualNikudPanel from '../components/ManualNikudPanel.vue';
 
 export default {
   name: 'NakdanPro',
   components: {
-    WordOptionsPopup
+    WordOptionsPopup,
+    MorphologyPanel,
+    ManualNikudPanel
   },
   
   data() {
@@ -157,16 +179,18 @@ export default {
   methods: {
     ...mapActions('nakdan', [
       'applyNikud',
-      'getWordSuggestions',
-      'updateWord',
+      'selectWord',
+      'selectWordForAnalysis',
+      'closeWordOptions',
+      'toggleWordOptions',
       'undo',
       'redo',
       'toggleMatresLectionis',
-      'changeFontSize',
+      'toggleKtivMennukad',
       'setCurrentWordIndex',
       'copyToClipboard',
-      'selectWord',
-      'closeWordOptions'
+      'closeMorphologyPanel',
+      'openManualNikud'
     ]),
     
     async handleApplyNikud() {
@@ -192,6 +216,44 @@ export default {
       }
     },
     
+    handleWordClick(tokenIndex) {
+      console.log('Word clicked, tokenIndex:', tokenIndex);
+      
+      try {
+        // Toggle word options popup
+        if (typeof this.toggleWordOptions === 'function') {
+          this.toggleWordOptions(tokenIndex);
+        } else {
+          console.error('toggleWordOptions is not a function');
+          // Fallback to selectWord if toggleWordOptions is not available
+          this.selectWord(tokenIndex);
+        }
+        
+        // Also select the word for morphological analysis
+        if (typeof this.selectWordForAnalysis === 'function') {
+          this.selectWordForAnalysis(tokenIndex);
+        } else {
+          console.error('selectWordForAnalysis is not a function');
+        }
+        
+        // Log the selected token for debugging
+        const token = this.tokens?.[tokenIndex];
+        console.log('Selected token:', token);
+        
+        if (token) {
+          console.log('Token details:', {
+            word: token.word,
+            hasMorphArray: !!token.morphArray,
+            hasMorphology: !!token.morphology,
+            morphArray: token.morphArray,
+            morphology: token.morphology
+          });
+        }
+      } catch (error) {
+        console.error('Error in handleWordClick:', error);
+      }
+    },
+    
     getTokenText(tokenIndex) {
       const token = this.tokens[tokenIndex];
       if (!token) return '';
@@ -200,14 +262,19 @@ export default {
       if (token.sep) {
         return token.word;
       }
+      // Prefer a manual override if set
+      const manual = this.$store.state.nakdan.manualOverrides?.[tokenIndex];
+      if (typeof manual === 'string' && manual.length) {
+        return manual;
+      }
       
       // For words with options, get the selected option or first option
       if (Array.isArray(token.options) && token.options.length > 0) {
         const selectedOptionIndex = this.$store.state.nakdan.selectedTokens[tokenIndex] || 0;
         const selectedOption = token.options[selectedOptionIndex];
         if (selectedOption && selectedOption[0]) {
-          // Remove prefix like "הַ|" if present
-          return selectedOption[0].split('|').pop();
+          // Preserve prefixes by removing '|' markers
+          return selectedOption[0].replace(/\|/g, '');
         }
       }
       
@@ -333,6 +400,25 @@ export default {
   background-color: rgba(33, 150, 243, 0.1);
 }
 
+/* Manual override badge */
+.clickable-word.manual-override {
+  background-color: rgba(66, 185, 131, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(66,185,131,0.35);
+}
+.clickable-word.manual-override::after {
+  content: '\270E'; /* pencil symbol */
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  background: #ffd166;
+  color: #3a3a3a;
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 3px;
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
 .clickable-word.has-options:hover {
   background-color: rgba(33, 150, 243, 0.2);
 }
@@ -340,6 +426,17 @@ export default {
 .clickable-word.selected {
   background-color: rgba(33, 150, 243, 0.3);
   box-shadow: 0 0 0 1px rgba(33, 150, 243, 0.5);
+}
+
+.clickable-word.has-options:hover {
+  background-color: rgba(33, 150, 243, 0.15);
+  box-shadow: 0 0 0 1px rgba(33, 150, 243, 0.5);
+}
+
+/* Manual override visual indicator */
+.clickable-word.manual-override {
+  text-decoration: underline dotted #42b983;
+  text-underline-offset: 2px;
 }
 
 /* Ensure RTL text direction is maintained */

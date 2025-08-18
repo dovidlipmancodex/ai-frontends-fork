@@ -28,6 +28,20 @@ export default {
       [tokenIndex]: optionIndex
     };
   },
+
+  // Morphology selection for a given token and its selected nikud option
+  SET_SELECTED_MORPH_OPTION(state, { tokenIndex, optionIndex, morphIndex }) {
+    if (!state.selectedMorphOptions[tokenIndex]) {
+      state.selectedMorphOptions[tokenIndex] = {};
+    }
+    state.selectedMorphOptions = {
+      ...state.selectedMorphOptions,
+      [tokenIndex]: {
+        ...state.selectedMorphOptions[tokenIndex],
+        [optionIndex]: typeof morphIndex === 'number' ? morphIndex : 0
+      }
+    };
+  },
   
   // UI mutations
   SET_CURRENT_WORD_INDEX(state, index) {
@@ -42,8 +56,72 @@ export default {
     state.showWordOptions = show;
   },
   
+  // Morphology panel mutations
+  SET_MORPHOLOGY_PANEL_EXPANDED(state, expanded) {
+    state.morphologyPanel.isExpanded = expanded;
+  },
+  
+  SET_MORPHOLOGY_SELECTED_WORD(state, index) {
+    state.morphologyPanel.selectedWordIndex = index;
+  },
+  
+  SET_ENHANCED_TOKENS(state, tokens) {
+    state.enhancedTokens = tokens;
+  },
+  
+  CACHE_MORPHOLOGY_ANALYSIS(state, { tokenIndex, analysis }) {
+    state.morphologyPanel.analysisCache = {
+      ...state.morphologyPanel.analysisCache,
+      [tokenIndex]: analysis
+    };
+  },
+
+  // Cache morphology summaries for a specific token's nikud option
+  SET_MORPH_SUMMARIES_FOR_OPTION(state, { tokenIndex, optionIndex, summaries }) {
+    const cache = state.morphologyPanel.morphSummariesCache || {};
+    const tokenMap = cache[tokenIndex] || {};
+    state.morphologyPanel.morphSummariesCache = {
+      ...cache,
+      [tokenIndex]: {
+        ...tokenMap,
+        [optionIndex]: Array.isArray(summaries) ? summaries : []
+      }
+    };
+  },
+  
   SET_FONT_SIZE(state, size) {
     state.fontSize = size;
+  },
+
+  // Manual nikud panel open/close
+  SET_MANUAL_NIKUD_OPEN(state, isOpen) {
+    state.manualNikud = { ...(state.manualNikud || {}), isOpen: !!isOpen };
+  },
+
+  // Manual nikud preserve policy
+  SET_MANUAL_NIKUD_POLICY(state, policy) {
+    const allowed = ['preserve-on-match', 'always-clear', 'always-preserve'];
+    const next = allowed.includes(policy) ? policy : 'preserve-on-match';
+    state.manualNikud = { ...(state.manualNikud || {}), preservePolicy: next };
+  },
+
+  // Set or clear a manual override for a token
+  SET_MANUAL_OVERRIDE(state, { tokenIndex, overrideText }) {
+    if (typeof tokenIndex !== 'number' || tokenIndex < 0) return;
+    const overrides = { ...(state.manualOverrides || {}) };
+    if (overrideText == null || overrideText === '') {
+      delete overrides[tokenIndex];
+    } else {
+      overrides[tokenIndex] = overrideText;
+    }
+    state.manualOverrides = overrides;
+  },
+
+  CLEAR_MANUAL_OVERRIDE(state, tokenIndex) {
+    if (typeof tokenIndex !== 'number' || tokenIndex < 0) return;
+    const overrides = { ...(state.manualOverrides || {}) };
+    delete overrides[tokenIndex];
+    state.manualOverrides = overrides;
   },
   
   TOGGLE_MATRES_LECTIONIS(state) {
