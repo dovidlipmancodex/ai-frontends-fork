@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { v4 as uuidv4 } from 'uuid';
-import { processMorphology, getMorphologySummary } from '@/utils/morphologyProcessor';
+import { processMorphology, getMorphologySummary } from '@/utils/morphologyProcessor'
+import { devLog } from 'shared/js/logger'
 
 // Determine base URL based on environment
 const isDev = import.meta.env.DEV;
@@ -68,7 +69,7 @@ function processTokensWithMorphology(tokens) {
     return [];
   }
   
-  console.log('Processing tokens with morphology data. Total tokens:', tokens.length);
+  devLog('Processing tokens with morphology data. Total tokens:', tokens.length);
   
   return tokens.map((token, index) => {
     try {
@@ -82,7 +83,7 @@ function processTokensWithMorphology(tokens) {
       
       // Process morphology if available
       if (token.morphArray && Array.isArray(token.morphArray) && token.morphArray.length > 0) {
-        console.log(`Token ${index} (${token.word}) has morphArray:`, token.morphArray);
+        devLog(`Token ${index} (${token.word}) has morphArray:`, token.morphArray);
         
         // Process each morphology option in the morphArray
         const morphologies = token.morphArray.map(morphItem => {
@@ -109,12 +110,12 @@ function processTokensWithMorphology(tokens) {
         
         if (morphologies.length > 0) {
           enhancedToken.morphology = morphologies[0]; // Use the first morphology for now
-          console.log(`Added morphology to token ${index} (${token.word}):`, enhancedToken.morphology);
+          devLog(`Added morphology to token ${index} (${token.word}):`, enhancedToken.morphology);
         } else {
-          console.log(`No valid morphology found for token ${index} (${token.word})`);
+          devLog(`No valid morphology found for token ${index} (${token.word})`);
         }
       } else {
-        console.log(`Token ${index} (${token.word}) has no morphArray or it's empty`);
+        devLog(`Token ${index} (${token.word}) has no morphArray or it's empty`);
       }
       
       return enhancedToken;
@@ -172,7 +173,7 @@ const actions = {
     commit('SET_ERROR', null);
     
     try {
-      console.log('Sending request to nakdan API with text:', text);
+      devLog('Sending request to nakdan API with text:', text);
       const response = await axiosInstance.post('', {
         task: 'nakdan',
         data: text,
@@ -187,10 +188,10 @@ const actions = {
         // includeAllMorph: true
       });
       
-      console.log('Received response from nakdan API:', response);
+      devLog('Received response from nakdan API:', response);
       
       if (response?.data) {
-        console.log('API response data:', response.data);
+        devLog('API response data:', response.data);
         
         // Store the raw tokens from the API response
         commit('SET_TOKENS', response.data);
@@ -222,27 +223,27 @@ const actions = {
         };
         
         // Process and enhance tokens with morphological data
-        console.log('Processing tokens with morphology...');
+        devLog('Processing tokens with morphology...');
         const enhancedTokens = processTokensWithMorphology(response.data);
-        console.log('Enhanced tokens with morphology:', enhancedTokens);
+        devLog('Enhanced tokens with morphology:', enhancedTokens);
         
         // Store the enhanced tokens in the state
         commit('SET_ENHANCED_TOKENS', enhancedTokens);
         
         // Process the tokens to generate the final text with nikud
         const processedText = processNikudResponse(response.data);
-        console.log('Processed text with nikud:', processedText);
+        devLog('Processed text with nikud:', processedText);
         
         commit('SET_PROCESSED_TEXT', processedText);
         commit('SAVE_TO_HISTORY');
         
         // Log the first few tokens with morphology data for debugging
         if (enhancedTokens && enhancedTokens.length > 0) {
-          console.log('First few enhanced tokens:', enhancedTokens.slice(0, 3));
+          devLog('First few enhanced tokens:', enhancedTokens.slice(0, 3));
           
           enhancedTokens.forEach((token, index) => {
             if (token.morphology) {
-              console.log(`Token ${index} (${token.word}) has morphology:`, token.morphology);
+              devLog(`Token ${index} (${token.word}) has morphology:`, token.morphology);
             }
           });
         }
@@ -401,7 +402,7 @@ const actions = {
   
   // Select a word for morphological analysis
   selectWordForAnalysis({ commit, state, dispatch }, tokenIndex) {
-    console.log('selectWordForAnalysis called with tokenIndex:', tokenIndex);
+    devLog('selectWordForAnalysis called with tokenIndex:', tokenIndex);
     
     if (tokenIndex >= 0 && tokenIndex < (state.enhancedTokens?.length || state.tokens?.length)) {
       commit('SET_MORPHOLOGY_SELECTED_WORD', tokenIndex);
@@ -409,12 +410,12 @@ const actions = {
       
       // Get the token from either enhancedTokens or tokens array
       const token = state.enhancedTokens?.[tokenIndex] || state.tokens[tokenIndex];
-      console.log('Selected token for analysis:', token);
+      devLog('Selected token for analysis:', token);
       
       if (token) {
         // If we have a morphArray but no processed morphology, process it
         if (token.morphArray && (!token.morphology || Object.keys(token.morphology).length === 0)) {
-          console.log('Processing morphArray for token:', token.morphArray);
+          devLog('Processing morphArray for token:', token.morphArray);
           
           try {
             // Process all morphology options
@@ -431,7 +432,7 @@ const actions = {
             if (morphologies.length > 0) {
               // Use the first morphology for now (could be enhanced to show all options)
               const summary = morphologies[0];
-              console.log('Processed morphology summary:', summary);
+              devLog('Processed morphology summary:', summary);
               
               // Cache the analysis
               commit('CACHE_MORPHOLOGY_ANALYSIS', {
@@ -471,7 +472,7 @@ const actions = {
         
         // If we already have morphology data, ensure it's cached
         if (token.morphology) {
-          console.log('Using existing morphology data:', token.morphology);
+          devLog('Using existing morphology data:', token.morphology);
           commit('CACHE_MORPHOLOGY_ANALYSIS', {
             tokenIndex,
             analysis: token.morphology
@@ -481,7 +482,7 @@ const actions = {
         }
       }
     } else {
-      console.log('Deselecting word for analysis');
+      devLog('Deselecting word for analysis');
       commit('SET_MORPHOLOGY_SELECTED_WORD', -1);
     }
   },
@@ -553,7 +554,7 @@ const actions = {
       if (token && token.options && token.options.length === 0) {
         // This would be a good place to fetch options if needed
         // For now, we'll just log it
-        console.log('No options available for this word');
+        devLog('No options available for this word');
       }
     }
   }
