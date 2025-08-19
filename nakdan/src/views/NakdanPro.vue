@@ -70,7 +70,11 @@
                   'manual-override': $store.state.nakdan.manualOverrides && $store.state.nakdan.manualOverrides[token.index]
                 }"
                 :title="$store.state.nakdan.manualOverrides && $store.state.nakdan.manualOverrides[token.index] ? 'ניקוד ידני מופעל' : ''"
+                role="button"
+                tabindex="0"
                 @click.stop="handleWordClick(token.index)"
+                @keyup.enter.stop="handleWordClick(token.index)"
+                @keyup.space.stop="handleWordClick(token.index)"
               >
                 {{ getTokenText(token.index) }}
               </span>
@@ -102,10 +106,11 @@
 </template>
 
 <script>
-import { mapState, mapGetters, mapActions } from 'vuex';
-import WordOptionsPopup from '../components/WordOptionsPopup.vue';
-import MorphologyPanel from '../components/MorphologyPanel.vue';
-import ManualNikudPanel from '../components/ManualNikudPanel.vue';
+import { mapState, mapGetters, mapActions } from 'vuex'
+import WordOptionsPopup from '../components/WordOptionsPopup.vue'
+import MorphologyPanel from '../components/MorphologyPanel.vue'
+import ManualNikudPanel from '../components/ManualNikudPanel.vue'
+import { devLog } from 'shared/js/logger'
 
 export default {
   name: 'NakdanPro',
@@ -217,7 +222,7 @@ export default {
     },
     
     handleWordClick(tokenIndex) {
-      console.log('Word clicked, tokenIndex:', tokenIndex);
+      devLog('Word clicked, tokenIndex:', tokenIndex);
       
       try {
         // Toggle word options popup
@@ -238,10 +243,10 @@ export default {
         
         // Log the selected token for debugging
         const token = this.tokens?.[tokenIndex];
-        console.log('Selected token:', token);
-        
+        devLog('Selected token:', token);
+
         if (token) {
-          console.log('Token details:', {
+          devLog('Token details:', {
             word: token.word,
             hasMorphArray: !!token.morphArray,
             hasMorphology: !!token.morphology,

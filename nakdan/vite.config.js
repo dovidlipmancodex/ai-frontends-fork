@@ -11,15 +11,19 @@ export default defineConfig(({ command, mode }) => {
   const isDev = command === 'serve'
   
   // Environment variables
-  const { 
+  const {
     VITE_APP_API_URL,
     VITE_DEV_SERVER_HOST,
     VITE_DEV_SERVER_PORT,
-    VITE_BUILD_OUT_DIR
+    VITE_BUILD_OUT_DIR,
+    VITE_PUBLIC_BASE
   } = env
+
+  const base = VITE_PUBLIC_BASE || (isSimple ? '/simple/' : '/pro/')
+  const buildOutDir = VITE_BUILD_OUT_DIR || 'dist'
   
   return {
-    base: isSimple ? '/simple/' : '/pro/',
+    base,
     define: {
       __APP_VERSION__: JSON.stringify(process.env.npm_package_version),
       __IS_SIMPLE__: JSON.stringify(isSimple),
@@ -39,15 +43,17 @@ export default defineConfig(({ command, mode }) => {
           secure: false,
           rewrite: (path) => path.replace(/^\/api/, ''),
           configure: (proxy, _options) => {
-            proxy.on('error', (err, _req, _res) => {
-              console.log('proxy error', err);
-            });
-            proxy.on('proxyReq', (proxyReq, req, _res) => {
-              console.log('Sending Request to the Target:', req.method, req.url);
-            });
-            proxy.on('proxyRes', (proxyRes, req, _res) => {
-              console.log('Received Response from the Target:', proxyRes.statusCode, req.url);
-            });
+            if (isDev) {
+              proxy.on('error', (err, _req, _res) => {
+                console.log('proxy error', err)
+              })
+              proxy.on('proxyReq', (proxyReq, req, _res) => {
+                console.log('Sending Request to the Target:', req.method, req.url)
+              })
+              proxy.on('proxyRes', (proxyRes, req, _res) => {
+                console.log('Received Response from the Target:', proxyRes.statusCode, req.url)
+              })
+            }
           }
         }
       },
@@ -67,16 +73,10 @@ export default defineConfig(({ command, mode }) => {
       include: ['vue', 'vue-router', 'vuex', 'axios']
     },
     build: {
-      outDir: isSimple ? `${VITE_BUILD_OUT_DIR}/simple` : `${VITE_BUILD_OUT_DIR}/pro`,
+      outDir: isSimple ? `${buildOutDir}/simple` : `${buildOutDir}/pro`,
       emptyOutDir: true,
       rollupOptions: {
-        input: fileURLToPath(new URL('./index.html', import.meta.url)),
-        output: {
-          manualChunks: {
-            vue: ['vue', 'vue-router', 'vuex'],
-            vendor: ['axios']
-          }
-        }
+        input: fileURLToPath(new URL('./index.html', import.meta.url))
       }
     }
   }
