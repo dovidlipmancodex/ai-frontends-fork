@@ -6,8 +6,10 @@
     
     <div class="text-input-container">
       <div class="text-options">
-        <select 
-          v-model="textStyle" 
+        <label for="pro-style" class="visually-hidden">בחר סגנון ניקוד</label>
+        <select
+          id="pro-style"
+          v-model="textStyle"
           class="style-select"
           :disabled="isProcessing"
         >
@@ -39,10 +41,11 @@
       
       <div class="text-areas">
         <div class="text-area-container">
-          <label>הטקסט שלך:</label>
-          <textarea 
-            v-model="inputText" 
-            placeholder="הקלד טקסט עברי כאן..." 
+          <label for="input-text">הטקסט שלך:</label>
+          <textarea
+            id="input-text"
+            v-model="inputText"
+            placeholder="הקלד טקסט עברי כאן..."
             class="text-area"
             :class="{ 'is-processing': isProcessing }"
             :disabled="isProcessing"
@@ -50,13 +53,17 @@
             rows="10"
           ></textarea>
         </div>
-        
+
         <div class="text-area-container">
-          <label>הטקסט המנוקד:</label>
-          <div 
-            v-if="processedText" 
+          <div id="processed-text-label" class="output-label">הטקסט המנוקד:</div>
+          <div
+            v-if="processedText"
+            id="processed-text"
             class="text-area output"
             dir="rtl"
+            role="textbox"
+            aria-readonly="true"
+            :aria-labelledby="'processed-text-label'"
             @click="handleTextClick"
             ref="processedText"
           >
@@ -70,7 +77,11 @@
                   'manual-override': $store.state.nakdan.manualOverrides && $store.state.nakdan.manualOverrides[token.index]
                 }"
                 :title="$store.state.nakdan.manualOverrides && $store.state.nakdan.manualOverrides[token.index] ? 'ניקוד ידני מופעל' : ''"
+                role="button"
+                tabindex="0"
                 @click.stop="handleWordClick(token.index)"
+                @keyup.enter.stop="handleWordClick(token.index)"
+                @keyup.space.stop="handleWordClick(token.index)"
               >
                 {{ getTokenText(token.index) }}
               </span>
@@ -79,7 +90,15 @@
               </template>
             </template>
           </div>
-          <div v-else class="text-area output placeholder" dir="rtl">
+          <div
+            v-else
+            id="processed-text"
+            class="text-area output placeholder"
+            dir="rtl"
+            role="textbox"
+            aria-readonly="true"
+            :aria-labelledby="'processed-text-label'"
+          >
             הטקסט המנוקד יופיע כאן...
           </div>
         </div>
@@ -102,10 +121,11 @@
 </template>
 
 <script>
-import { mapState, mapGetters, mapActions } from 'vuex';
-import WordOptionsPopup from '../components/WordOptionsPopup.vue';
-import MorphologyPanel from '../components/MorphologyPanel.vue';
-import ManualNikudPanel from '../components/ManualNikudPanel.vue';
+import { mapState, mapGetters, mapActions } from 'vuex'
+import WordOptionsPopup from '../components/WordOptionsPopup.vue'
+import MorphologyPanel from '../components/MorphologyPanel.vue'
+import ManualNikudPanel from '../components/ManualNikudPanel.vue'
+import { devLog } from 'shared/js/logger'
 
 export default {
   name: 'NakdanPro',
@@ -168,11 +188,6 @@ export default {
           this.$store.commit('nakdan/SET_ERROR', null);
         }
       }
-    },
-    error(newError) {
-      if (newError) {
-        this.error = newError;
-      }
     }
   },
   
@@ -217,7 +232,7 @@ export default {
     },
     
     handleWordClick(tokenIndex) {
-      console.log('Word clicked, tokenIndex:', tokenIndex);
+      devLog('Word clicked, tokenIndex:', tokenIndex);
       
       try {
         // Toggle word options popup
@@ -238,10 +253,10 @@ export default {
         
         // Log the selected token for debugging
         const token = this.tokens?.[tokenIndex];
-        console.log('Selected token:', token);
-        
+        devLog('Selected token:', token);
+
         if (token) {
-          console.log('Token details:', {
+          devLog('Token details:', {
             word: token.word,
             hasMorphArray: !!token.morphArray,
             hasMorphology: !!token.morphology,
@@ -348,7 +363,8 @@ export default {
   gap: 0.5rem;
 }
 
-.text-area-container label {
+.text-area-container label,
+.text-area-container .output-label {
   font-weight: 600;
   color: #424242;
   font-size: 0.95rem;
@@ -553,5 +569,14 @@ export default {
     width: 100%;
     justify-content: center;
   }
+}
+
+.visually-hidden {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 </style>

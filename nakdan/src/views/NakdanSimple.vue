@@ -2,16 +2,19 @@
   <div class="nakdan-simple">
     <div class="text-input-container">
       <div class="text-options">
-        <select v-model="textStyle" class="style-select">
+        <label for="simple-style" class="visually-hidden">בחר סגנון ניקוד</label>
+        <select id="simple-style" v-model="textStyle" class="style-select">
           <option value="modern">Modern Hebrew</option>
           <option value="rabbinic">Rabbinic Hebrew</option>
           <option value="poetic">Poetic Hebrew</option>
         </select>
         <button @click="applyNikud" class="btn btn-primary">החל ניקוד</button>
       </div>
-      <textarea 
-        v-model="inputText" 
-        placeholder="הקלד טקסט עברי כאן..." 
+      <label for="simple-input" class="visually-hidden">הטקסט שלך</label>
+      <textarea
+        id="simple-input"
+        v-model="inputText"
+        placeholder="הקלד טקסט עברי כאן..."
         class="text-area"
         dir="rtl"
       ></textarea>
@@ -23,8 +26,8 @@
         {{ processedText }}
       </div>
       <div class="result-actions">
-        <button @click="copyText" class="btn">
-          <i class="far fa-copy"></i> העתק
+        <button @click="copyText" class="btn" aria-label="העתק טקסט מנוקד">
+          <i class="far fa-copy" aria-hidden="true"></i> העתק
         </button>
       </div>
     </div>
@@ -32,22 +35,41 @@
 </template>
 
 <script>
+import { mapState, mapActions } from 'vuex'
+
 export default {
   name: 'NakdanSimple',
-  data() {
-    return {
-      inputText: '',
-      processedText: '',
-      textStyle: 'modern'
+  computed: {
+    ...mapState('nakdan', ['processedText']),
+    inputText: {
+      get() {
+        return this.$store.state.nakdan.inputText
+      },
+      set(value) {
+        this.$store.commit('nakdan/SET_INPUT_TEXT', value)
+      }
+    },
+    textStyle: {
+      get() {
+        return this.$store.state.nakdan.textStyle
+      },
+      set(value) {
+        this.$store.commit('nakdan/SET_TEXT_STYLE', value)
+      }
     }
   },
   methods: {
-    applyNikud() {
-      // TODO: Implement API call to apply nikud
-      this.processedText = this.inputText + ' (with nikud)';
+    ...mapActions('nakdan', { applyNikudAction: 'applyNikud' }),
+    async applyNikud() {
+      if (!this.inputText.trim()) return
+      try {
+        await this.applyNikudAction({ text: this.inputText, style: this.textStyle })
+      } catch (e) {
+        // error is handled by the store
+      }
     },
     copyText() {
-      navigator.clipboard.writeText(this.processedText);
+      navigator.clipboard.writeText(this.processedText)
       // TODO: Show success message
     }
   }
@@ -139,5 +161,14 @@ export default {
 
 .btn:hover {
   background-color: #e0e0e0;
+}
+
+.visually-hidden {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 </style>

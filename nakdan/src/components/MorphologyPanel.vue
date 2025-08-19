@@ -141,7 +141,8 @@
 </template>
 
 <script>
-import { mapGetters, mapActions, mapState } from 'vuex';
+import { mapGetters, mapActions, mapState } from 'vuex'
+import { devLog } from 'shared/js/logger'
 import { processMorphology, getMorphologySummary } from '@/utils/morphologyProcessor';
 
 export default {
@@ -438,7 +439,7 @@ export default {
       try {
         const txt = JSON.stringify(this.selectedWordAnalysis || {}, null, 2);
         await navigator.clipboard.writeText(txt);
-        console.log('Morphology analysis copied to clipboard');
+        devLog('Morphology analysis copied to clipboard')
       } catch (e) {
         console.warn('Failed to copy analysis', e);
       }
